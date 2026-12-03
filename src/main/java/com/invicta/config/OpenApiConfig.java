@@ -102,7 +102,7 @@ public class OpenApiConfig {
             case "/api/v1/auth/password/login" -> List.of(INVALID_CREDENTIALS);
             case "/api/v1/auth/register" -> List.of(EMAIL_ALREADY_REGISTERED, EXISTING_ACCOUNT_REQUIRED,
                     VERIFICATION_CODE_INVALID, ACCOUNT_UNAVAILABLE);
-            case "/api/v1/auth/profile" -> List.of(ACCOUNT_UNAVAILABLE);
+            case "/api/v1/auth/profile" -> List.of(ACCOUNT_UNAVAILABLE, PREPAID_DEPOSIT_REQUIRED);
             case "/api/v1/payment/detail" -> List.of(PAYMENT_NOT_FOUND);
             case "/api/v1/recharge/detail" -> List.of(RECHARGE_NOT_FOUND);
             case "/api/v1/organization/me" -> List.of(ORGANIZATION_NOT_FOUND);

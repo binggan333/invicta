@@ -31,6 +31,7 @@ public enum ApiErrorCode {
     STRATEGY_NOT_FOUND(HttpStatus.NOT_FOUND, "error.strategy.not-found", "指定链的商户策略不存在"),
     EMAIL_ALREADY_REGISTERED(HttpStatus.CONFLICT, "error.email-already-registered", "邮箱已作为 Invicta 登录邮箱注册"),
     EXISTING_ACCOUNT_REQUIRED(HttpStatus.CONFLICT, "error.existing-account-required", "邮箱属于历史商户，应选择已有账户登录"),
+    PREPAID_DEPOSIT_REQUIRED(HttpStatus.CONFLICT, "error.prepaid.deposit-required", "请先向预付费账户充值"),
     CODE_REQUEST_TOO_FREQUENT(HttpStatus.TOO_MANY_REQUESTS, "error.code-request-too-frequent", "验证码发送冷却时间未结束"),
     VERIFICATION_EMAIL_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "error.verification-email-unavailable", "验证码邮件发送失败"),
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "error.internal-server", "服务内部异常"),

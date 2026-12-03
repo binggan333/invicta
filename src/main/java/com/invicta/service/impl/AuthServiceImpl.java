@@ -18,6 +18,7 @@ import com.invicta.model.AuthModels;
 import com.invicta.model.EmailCodePurpose;
 import com.invicta.model.OrganizationAccount;
 import com.invicta.model.OrganizationProfileRequest;
+import com.invicta.model.LegacyApiResponse;
 import com.invicta.model.RegistrationRequest;
 import com.invicta.service.AuthService;
 import com.invicta.service.EmailCodeSender;
@@ -26,6 +27,8 @@ import com.invicta.service.TokenService;
 import com.invicta.util.EmailAddressUtils;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -175,7 +178,17 @@ public class AuthServiceImpl implements AuthService {
         body.put("orgId", orgId);
         body.put("orgName", request.orgName().trim());
         body.put("orgType", request.orgType());
-        legacy.postSigned("/api/invicta/organization/profile", body, Object.class);
+        LegacyApiResponse response = legacy.postSigned("/api/invicta/organization/profile",
+                body, LegacyApiResponse.class);
+        if (response == null || !Integer.valueOf(200).equals(response.code())) {
+            log.warn("UTC Pay 商户资料提交失败 orgId={} legacyCode={}", orgId,
+                    response == null ? null : response.code());
+            if (response != null && response.msg() != null
+                    && response.msg().contains("请先向预付费账户充值")) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "error.prepaid.deposit-required");
+            }
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "error.request-failed");
+        }
 
         SysOrganEntity organization = findActiveById(orgId).orElseThrow(AccountUnavailableException::new);
         log.info("商户资料完善成功 orgId={} orgType={}", orgId, request.orgType());
