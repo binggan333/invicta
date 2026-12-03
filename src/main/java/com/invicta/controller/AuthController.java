@@ -87,7 +87,7 @@ public class AuthController {
         return authService.register(request);
     }
 
-    @Operation(summary = "首次完善当前商户资料", description = "预付费充值到账后填写商户名和类型；仅允许提交一次。UTC Pay 生成 salt、冷多签地址和各链初始管理员钱包。成功后返回新令牌；合约由 UTC Pay 任务服务发布。")
+    @Operation(summary = "首次完善当前商户资料", description = "预付费充值到账后填写商户名和类型；仅允许提交一次。UTC Pay 生成 salt_hash 和 EVM 冷多签地址。成功后返回新令牌；合约由 UTC Pay 任务服务发布。")
     @PostMapping("/profile")
     public TokenService.TokenResponse completeProfile(@AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody OrganizationProfileRequest request) {
