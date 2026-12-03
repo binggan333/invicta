@@ -117,7 +117,9 @@ public class GlobalExceptionHandler {
 
     private ResponseEntity<ApiError> error(HttpStatusCode status, ApiErrorCode code,
                                            Map<String, String> details) {
-        if (status.is4xxClientError()) {
+        if (status.is5xxServerError()) {
+            log.error("请求处理失败 status={} code={}", status.value(), code.code());
+        } else if (status.is4xxClientError()) {
             log.warn("请求被拒绝 status={} code={}", status.value(), code.code());
         }
         return ResponseEntity.status(status).body(

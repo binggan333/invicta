@@ -8,6 +8,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
+import org.slf4j.MDC;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -51,12 +54,29 @@ public class LegacyApiClient {
         String json = json(body);
         String signature = sign(timestamp + "POST" + relativePath + json);
         log.info("调用UTC Pay method=POST path={} signed=true", relativePath);
-        return client.post().uri(relativePath)
-                .header("X-PAY-KEY", properties.apiKey())
-                .header("X-PAY-SIGN", signature)
-                .header("X-PAY-TIMESTAMP", timestamp)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(json).retrieve().body(responseType);
+        long startedAt = System.nanoTime();
+        try {
+            RestClient.RequestBodySpec request = client.post().uri(relativePath)
+                    .header("X-PAY-KEY", properties.apiKey())
+                    .header("X-PAY-SIGN", signature)
+                    .header("X-PAY-TIMESTAMP", timestamp)
+                    .contentType(MediaType.APPLICATION_JSON);
+            String requestId = MDC.get("requestId");
+            if (requestId != null) request.header("X-Request-Id", requestId);
+            R result = request.body(json).retrieve().body(responseType);
+            log.info("UTC Pay调用完成 method=POST path={} durationMs={}", relativePath,
+                    (System.nanoTime() - startedAt) / 1_000_000);
+            return result;
+        } catch (RestClientResponseException e) {
+            // 不记录认证头、请求正文或原始响应正文。
+            log.error("UTC Pay HTTP调用失败 method=POST path={} status={} durationMs={}",
+                    relativePath, e.getStatusCode().value(), (System.nanoTime() - startedAt) / 1_000_000);
+            throw e;
+        } catch (RestClientException e) {
+            log.error("UTC Pay连接或响应读取失败 method=POST path={} type={} durationMs={}",
+                    relativePath, e.getClass().getSimpleName(), (System.nanoTime() - startedAt) / 1_000_000);
+            throw e;
+        }
     }
 
     public <T, R> R put(String relativePath, T body, Class<R> responseType) {

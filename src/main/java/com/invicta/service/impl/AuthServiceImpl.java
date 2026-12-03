@@ -174,6 +174,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public TokenService.TokenResponse completeProfile(long orgId, OrganizationProfileRequest request) {
+        log.info("开始完善商户资料 orgId={} orgType={}", orgId, request.orgType());
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("orgId", orgId);
         body.put("orgName", request.orgName().trim());
@@ -181,8 +182,10 @@ public class AuthServiceImpl implements AuthService {
         LegacyApiResponse response = legacy.postSigned("/api/invicta/organization/profile",
                 body, LegacyApiResponse.class);
         if (response == null || !Integer.valueOf(200).equals(response.code())) {
-            log.warn("UTC Pay 商户资料提交失败 orgId={} legacyCode={}", orgId,
-                    response == null ? null : response.code());
+            log.error("UTC Pay 商户资料提交失败 orgId={} orgType={} legacyCode={} legacyMessage={} legacyDescription={}",
+                    orgId, request.orgType(), response == null ? null : response.code(),
+                    response == null ? null : safeDiagnostic(response.msg()),
+                    response == null ? null : safeDiagnostic(response.description()));
             if (response != null && response.msg() != null
                     && response.msg().contains("请先向预付费账户充值")) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "error.prepaid.deposit-required");
@@ -193,6 +196,13 @@ public class AuthServiceImpl implements AuthService {
         SysOrganEntity organization = findActiveById(orgId).orElseThrow(AccountUnavailableException::new);
         log.info("商户资料完善成功 orgId={} orgType={}", orgId, request.orgType());
         return tokens.issue(toAccount(organization));
+    }
+
+    /** 外部错误摘要限制长度并去掉换行，避免日志注入；不记录响应 data。 */
+    private String safeDiagnostic(String value) {
+        if (value == null) return null;
+        String clean = value.replace('\r', ' ').replace('\n', ' ');
+        return clean.substring(0, Math.min(clean.length(), 1000));
     }
 
     private void validatePurpose(String email, EmailCodePurpose purpose) {
